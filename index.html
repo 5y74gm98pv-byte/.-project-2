@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>اختبار التركيز</title>
+<style>
+/* layout: one centred column; the 4x3 board stays on screen in every step */
+:root{--bg:#edf0f8;--card:#ffffff;--ink:#1b2347;--muted:#586081;--line:#d3d8ea;--accent:#4a45c9;--on-accent:#ffffff;--cover:#2c3566;--cover-ink:#c9ceef;--good:#14795a;--bad:#b83250;--red:#d6334c;--blue:#2574d8;--green:#17915f;--orange:#e07b00}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10142a;--card:#1b2140;--ink:#eef0fb;--muted:#a5acd0;--line:#313961;--accent:#9d98ff;--on-accent:#14163a;--cover:#2f3868;--cover-ink:#d5d9f5;--good:#55cfa4;--bad:#ff8098;--red:#ff6b81;--blue:#62aeff;--green:#4fd39d;--orange:#ffb03a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#10142a;--card:#1b2140;--ink:#eef0fb;--muted:#a5acd0;--line:#313961;--accent:#9d98ff;--on-accent:#14163a;--cover:#2f3868;--cover-ink:#d5d9f5;--good:#55cfa4;--bad:#ff8098;--red:#ff6b81;--blue:#62aeff;--green:#4fd39d;--orange:#ffb03a;color-scheme:dark}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Readex Pro",Tahoma,sans-serif;font-size:16px;line-height:1.7}
+*{box-sizing:border-box}
+main{max-width:480px;margin:0 auto;padding-block:24px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:18px;text-align:center}
+h1{margin:0;font-size:1.9rem;line-height:1.3}
+h2{margin:0;font-size:1.25rem;text-wrap:balance}
+p{margin:0;color:var(--muted)}
+#board{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.cell{aspect-ratio:1;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink);display:grid;place-items:center;padding:0;font:500 1.1rem "Readex Pro",Tahoma,sans-serif;position:relative}
+.cell svg{width:60%;height:60%;fill:currentColor}
+.cell.covered{background:var(--cover);border-color:var(--cover);color:var(--cover-ink)}
+button{cursor:pointer;font-family:inherit}
+button.cell:hover{border-color:var(--accent)}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.cell.mark{background:var(--card);border:4px dashed var(--accent);color:var(--accent);font-size:1.6rem;font-weight:700}
+.red{color:var(--red)}.blue{color:var(--blue)}.green{color:var(--green)}.orange{color:var(--orange)}
+.opts{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.opts button{min-height:56px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);font-size:1.05rem;display:flex;align-items:center;justify-content:center;gap:10px;padding:8px}
+.opts button:hover{border-color:var(--accent)}
+.opts svg{width:30px;height:30px;fill:currentColor}
+.dot{width:22px;height:22px;border-radius:50%;background:currentColor}
+.timer{display:flex;align-items:center;gap:12px}
+.track{flex:1;height:10px;border-radius:9px;background:var(--line);overflow:hidden}
+#fill{height:100%;background:var(--accent);width:100%}
+#secs{font-size:1.6rem;font-weight:700;min-width:2ch;font-variant-numeric:tabular-nums}
+.nums{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.nums button{min-height:48px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink);font-size:1.1rem}
+.nums button:first-child{grid-column:span 3}
+.nums button:hover{border-color:var(--accent)}
+.main{min-height:52px;border:0;border-radius:12px;background:var(--accent);color:var(--on-accent);font-size:1.1rem;font-weight:700;padding:8px 24px}
+.results{display:flex;flex-direction:column;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.results p{color:var(--ink)}
+.row{border-top:1px solid var(--line);padding-top:8px}
+.good{color:var(--good)!important;font-weight:700}
+.bad{color:var(--bad)!important;font-weight:700}
+</style>
+
+</head>
+<body>
+<main dir="rtl" lang="ar">
+  <h1>اختبار التركيز</h1>
+  <div id="top" aria-live="polite"></div>
+  <div id="board"></div>
+  <div id="bottom"></div>
+</main>
+
+<script>
+const S = {
+  star:'<path d="M12 2l3 6.6 7 .8-5.2 4.8 1.4 7.1L12 17.7l-6.2 3.6 1.4-7.1L2 9.4l7-.8z"/>',
+  circle:'<circle cx="12" cy="12" r="9.5"/>',
+  square:'<rect x="3.5" y="3.5" width="17" height="17" rx="1.5"/>',
+  triangle:'<path d="M12 3l10 18H2z"/>',
+  heart:'<path d="M12 21C5 15.5 2 12.3 2 8.5 2 5.6 4.3 3.5 7 3.5c2 0 3.8 1.1 5 3 1.2-1.9 3-3 5-3 2.700 0 5 2.1 5 5 0 3.8-3 7-10 12.500z"/>',
+  moon:'<path d="M15 2.5A10 10 0 1021.500 16 8.500 8.500 0 0115 2.500z"/>',
+  diamond:'<path d="M12 1.500L20 12l-8 10.500L4 12z"/>',
+  plus:'<path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/>',
+  drop:'<path d="M12 2s7.500 8.300 7.500 13a7.500 7.500 0 01-15 0C4.500 10.300 12 2 12 2z"/>',
+  bolt:'<path d="M14 1.500L4 13.500h6.500L9 22.500 20 9.500h-7z"/>',
+  hexagon:'<path d="M7 3h10l5 9-5 9H7l-5-9z"/>',
+  ring:'<path fill-rule="evenodd" d="M12 2a10 10 0 110 20 10 10 0 010-20zm0 5a5 5 0 100 10 5 5 0 000-10z"/>',
+  arrow:'<path d="M12 2l9 10h-5.500v10h-7V12H3z"/>',
+  cloud:'<path d="M7 19a5 5 0 01-.6-10A6.500 6.500 0 0119 10.500 4.300 4.300 0 0118 19z"/>'
+};
+const NAMES = {star:'نجمة',circle:'دائرة',square:'مربع',triangle:'مثلث',heart:'قلب',moon:'هلال',diamond:'معين',plus:'علامة زائد',drop:'قطرة',bolt:'برق',hexagon:'سداسي',ring:'حلقة',arrow:'سهم',cloud:'غيمة'};
+const THE = {star:'النجمة',circle:'الدائرة',square:'المربع',triangle:'المثلث',heart:'القلب',moon:'الهلال',diamond:'المعين',plus:'علامة الزائد',drop:'القطرة',bolt:'البرق',hexagon:'السداسي',ring:'الحلقة',arrow:'السهم',cloud:'الغيمة'};
+const COLORS = {red:'أحمر',blue:'أزرق',green:'أخضر',orange:'برتقالي'};
+const SECONDS = 10;
+const $ = id => document.getElementById(id);
+const svg = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${S[k]}</svg>`;
+let items = [], colors = [], remembered = null, timer = null, queue = [], answers = [];
+
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+const where = i => `الصف ${Math.floor(i/4)+1}، الخانة ${i%4+1} من اليمين`;
+
+/* mode: show | covered | pick | mark */
+function board(mode, arg){
+  const b = $('board'); b.innerHTML = '';
+  for(let i=0;i<12;i++){
+    const el = document.createElement(mode==='pick'?'button':'div');
+    el.className = 'cell';
+    if(mode==='show'){
+      const k = items[i];
+      el.innerHTML = svg(k); el.classList.add(colors[i]);
+      el.setAttribute('role','img'); el.setAttribute('aria-label',`${NAMES[k]} ${COLORS[colors[i]]}`);
+    } else if(mode==='mark' && i===arg){
+      el.classList.add('mark'); el.textContent='؟';
+    } else {
+      el.classList.add('covered'); el.textContent = i+1;
+      if(mode==='pick'){el.type='button';el.setAttribute('aria-label',where(i));el.onclick=()=>arg(i)}
+    }
+    b.appendChild(el);
+  }
+}
+
+/* four different question types per round, each about a different cell */
+function makeQuestions(){
+  const cells = shuffle([...Array(12).keys()]);
+  const absent = shuffle(Object.keys(S).filter(k=>!items.includes(k)));
+  const types = {
+    where(){
+      const i = cells.pop();
+      return {text:`وين كان مكان ${THE[items[i]]}؟`, hint:'اضغطي على المربع', kind:'cell', right:i, label:where};
+    },
+    color(){
+      const i = cells.pop();
+      return {text:`وش كان لون ${THE[items[i]]}؟`, kind:'opts', right:colors[i], label:c=>COLORS[c],
+        opts:Object.keys(COLORS).map(c=>({v:c,html:`<span class="dot ${c}"></span>${COLORS[c]}`}))};
+    },
+    at(){
+      const i = cells.pop();
+      const others = shuffle(items.filter((_,j)=>j!==i)).slice(0,3);
+      return {text:'وش الشكل اللي كان في المربع المعلّم؟', mark:i, kind:'opts', right:items[i], label:k=>NAMES[k],
+        opts:shuffle([items[i],...others]).map(k=>({v:k,html:svg(k)+NAMES[k]}))};
+    },
+    missing(){
+      const k = absent[0];
+      return {text:'أي شكل ما كان على اللوحة؟', kind:'opts', right:k, label:x=>NAMES[x],
+        opts:shuffle([k,...shuffle([...items]).slice(0,3)]).map(x=>({v:x,html:svg(x)+NAMES[x]}))};
+    },
+    howMany(){
+      const c = shuffle(Object.keys(COLORS))[0];
+      const n = colors.filter(x=>x===c).length;
+      const from = Math.max(0, n - Math.floor(Math.random()*4));
+      return {text:`كم شكل كان لونه ${COLORS[c]}؟`, kind:'opts', right:n, label:String,
+        opts:[0,1,2,3].map(d=>({v:from+d,html:String(from+d)}))};
+    }
+  };
+  return shuffle(Object.keys(types)).slice(0,4).map(t=>types[t]());
+}
+
+function intro(){
+  $('top').innerHTML = '<p>ركزي على 12 شكل ملون لمدة 10 ثواني، وبعدها تتغطى اللوحة ونسألك عنها.</p>';
+  board('covered');
+  $('bottom').innerHTML = '<button type="button" class="main" id="go">ابدئي الاختبار</button>';
+  $('go').onclick = start;
+}
+
+function start(){
+  clearInterval(timer);
+  items = shuffle(Object.keys(S)).slice(0,12);
+  /* every colour appears at least twice */
+  const names = Object.keys(COLORS);
+  colors = shuffle([...names,...names,...Array.from({length:4},()=>names[Math.floor(Math.random()*4)])]);
+  answers = [];
+  $('top').innerHTML = '<div class="timer"><span id="secs">10</span><div class="track"><div id="fill"></div></div></div>';
+  $('bottom').innerHTML = '<p>احفظي الأشكال وألوانها وأماكنها</p>';
+  board('show');
+  const end = Date.now() + SECONDS*1000;
+  timer = setInterval(()=>{
+    const left = Math.max(0,end-Date.now());
+    $('secs').textContent = Math.ceil(left/1000);
+    $('fill').style.width = (left/(SECONDS*10))+'%';
+    if(!left){clearInterval(timer);askCount()}
+  },100);
+}
+
+function askCount(){
+  board('covered');
+  $('top').innerHTML = '<h2>كم رمز تتذكرين؟</h2>';
+  const nums = document.createElement('div'); nums.className='nums';
+  for(let n=0;n<=12;n++){
+    const b=document.createElement('button'); b.type='button'; b.textContent=n;
+    b.onclick=()=>{remembered=n;queue=makeQuestions();ask(0)};
+    nums.appendChild(b);
+  }
+  $('bottom').replaceChildren(nums);
+}
+
+function ask(n){
+  if(n===queue.length) return result();
+  const q = queue[n];
+  const next = v => {answers[n]=v;ask(n+1)};
+  $('top').innerHTML = `<p>سؤال ${n+1} من ${queue.length}</p><h2>${q.text}</h2>${q.hint?`<p>${q.hint}</p>`:''}`;
+  $('bottom').innerHTML = '';
+  if(q.kind==='cell'){board('pick',next);return}
+  q.mark===undefined ? board('covered') : board('mark',q.mark);
+  const box = document.createElement('div'); box.className='opts';
+  q.opts.forEach(o=>{
+    const b=document.createElement('button'); b.type='button'; b.innerHTML=o.html;
+    b.onclick=()=>next(o.v);
+    box.appendChild(b);
+  });
+  $('bottom').appendChild(box);
+}
+
+function result(){
+  const score = queue.filter((q,i)=>answers[i]===q.right).length;
+  board('show');
+  $('top').innerHTML = `<h2>جاوبتي صح على ${score} من ${queue.length}</h2><p>وهذي اللوحة مكشوفة</p>`;
+  const rows = queue.map((q,i)=>{
+    const ok = answers[i]===q.right;
+    const text = q.mark===undefined ? q.text : `وش الشكل اللي كان في ${where(q.mark)}؟`;
+    return `<div class="row"><p>${text}</p><p class="${ok?'good':'bad'}">${ok?'✓ صح: ':'✗ إجابتك: '}${q.label(answers[i])}</p>${ok?'':`<p>الصحيح: ${q.label(q.right)}</p>`}</div>`;
+  }).join('');
+  $('bottom').innerHTML = `<div class="results">
+    <p>قلتِ إنك تتذكرين <strong>${remembered}</strong> من 12 رمز</p>${rows}
+  </div>
+  <button type="button" class="main" id="again" style="margin-top:14px;width:100%">جربي مرة ثانية</button>`;
+  $('again').onclick = start;
+}
+
+intro();
+</script>
+</body>
+</html>
